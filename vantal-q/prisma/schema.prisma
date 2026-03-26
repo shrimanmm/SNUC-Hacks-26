@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Competitor {
+  id        String     @id @default(cuid())
+  name      String
+  website   String
+  niche     String?
+  createdAt DateTime   @default(now())
+  snapshots Snapshot[]
+  changes   Change[]
+  insights  Insight[]
+}
+
+model Snapshot {
+  id           String     @id @default(cuid())
+  competitorId String
+  pageType     String
+  url          String
+  content      String
+  createdAt    DateTime   @default(now())
+
+  competitor   Competitor @relation(fields: [competitorId], references: [id])
+  oldChanges   Change[]   @relation("OldSnapshot")
+  newChanges   Change[]   @relation("NewSnapshot")
+}
+
+model Change {
+  id            String     @id @default(cuid())
+  competitorId  String
+  oldSnapshotId String
+  newSnapshotId String
+  changeType    String
+  oldValue      String
+  newValue      String
+  importance    Int
+  createdAt     DateTime   @default(now())
+
+  competitor    Competitor @relation(fields: [competitorId], references: [id])
+  oldSnapshot   Snapshot   @relation("OldSnapshot", fields: [oldSnapshotId], references: [id])
+  newSnapshot   Snapshot   @relation("NewSnapshot", fields: [newSnapshotId], references: [id])
+  insights      Insight[]
+}
+
+model Insight {
+  id             String     @id @default(cuid())
+  competitorId   String
+  changeId       String
+  summary        String
+  reasoning      String
+  recommendation String
+  createdAt      DateTime   @default(now())
+
+  competitor     Competitor @relation(fields: [competitorId], references: [id])
+  change         Change     @relation(fields: [changeId], references: [id])
+}
